@@ -622,3 +622,142 @@ func foo():
           left: (unary_operator
             (false))
           right: (true))))))
+
+
+============================================
+#101 Precedence of `as`
+============================================
+
+a + b as int
+a or b as int
+a if c else b as int
+-a as int
+await a as int
+a as int + 1
+a as A.B if c else d
+
+---
+
+(source
+  (expression_statement
+    (binary_operator
+      (binary_operator
+        (identifier)
+        (identifier))
+      (identifier)))
+  (expression_statement
+    (binary_operator
+      (binary_operator
+        (identifier)
+        (identifier))
+      (identifier)))
+  (expression_statement
+    (binary_operator
+      (conditional_expression
+        (identifier)
+        (identifier)
+        (identifier))
+      (identifier)))
+  (expression_statement
+    (binary_operator
+      (unary_operator
+        (identifier))
+      (identifier)))
+  (expression_statement
+    (binary_operator
+      (await_expression
+        (identifier))
+      (identifier)))
+  (expression_statement
+    (binary_operator
+      (binary_operator
+        (identifier)
+        (identifier))
+      (integer)))
+  (expression_statement
+    (conditional_expression
+      (binary_operator
+        (identifier)
+        (attribute
+          (identifier)
+          (identifier)))
+      (identifier)
+      (identifier))))
+
+============================================
+#102 Precedence of `**`
+============================================
+
+-a ** 2
+~a ** 2
+a * b ** 2
+a ** -b
+a ** b ** c
+a is int ** 2
+
+---
+
+(source
+  (expression_statement
+    (unary_operator
+      (binary_operator
+        (identifier)
+        (integer))))
+  (expression_statement
+    (unary_operator
+      (binary_operator
+        (identifier)
+        (integer))))
+  (expression_statement
+    (binary_operator
+      (identifier)
+      (binary_operator
+        (identifier)
+        (integer))))
+  (expression_statement
+    (binary_operator
+      (identifier)
+      (unary_operator
+        (identifier))))
+  (expression_statement
+    (binary_operator
+      (binary_operator
+        (identifier)
+        (identifier))
+      (identifier)))
+  (expression_statement
+    (binary_operator
+      (binary_operator
+        (identifier)
+        (identifier))
+      (integer))))
+
+============================================
+Precedence of bitwise operators
+============================================
+
+a & b ^ c
+a ^ b & c
+a | b ^ c
+
+---
+
+(source
+  (expression_statement
+    (binary_operator
+      (binary_operator
+        (identifier)
+        (identifier))
+      (identifier)))
+  (expression_statement
+    (binary_operator
+      (identifier)
+      (binary_operator
+        (identifier)
+        (identifier))))
+  (expression_statement
+    (binary_operator
+      (identifier)
+      (binary_operator
+        (identifier)
+        (identifier)))))

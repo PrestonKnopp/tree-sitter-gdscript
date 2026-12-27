@@ -1,4 +1,6 @@
 const PREC = {
+  // `as` binds weaker than everything else, even the ternary operator.
+  as: -2,
   typed_parameter: -1,
   conditional: -1,
 
@@ -11,15 +13,15 @@ const PREC = {
   in: 5,
   compare: 6,
   bitwise_or: 7,
-  bitwise_and: 8,
-  xor: 9,
+  xor: 8,
+  bitwise_and: 9,
   shift: 10,
   plus: 11,
   times: 12,
-  power: 13,
-  unary: 14,
+  // `-a ** 2` parses as `-(a ** 2)`.
+  unary: 13,
+  power: 14,
   is: 15,
-  as: 16,
   call: 17,
   attribute: 18,
   attribute_expression: 19,
@@ -629,7 +631,7 @@ module.exports = grammar({
         ["-", PREC.plus],
         ["*", PREC.times],
         ["/", PREC.times],
-        ["**", PREC.times],
+        ["**", PREC.power],
         ["%", PREC.times],
         ["|", PREC.bitwise_or],
         ["&", PREC.bitwise_and],
@@ -642,7 +644,6 @@ module.exports = grammar({
         ["!=", PREC.compare],
         [">=", PREC.compare],
         [">", PREC.compare],
-        ["as", PREC.as],
         [seq("is", "not"), PREC.is],
         ["is", PREC.is],
       ];
@@ -658,8 +659,39 @@ module.exports = grammar({
         );
       });
 
+      choices.push(
+        prec.left(
+          PREC.as,
+          seq(
+            field("left", $._expression),
+            field("op", "as"),
+            field("right", $._cast_type),
+          ),
+        ),
+      );
+
       return choice(...choices);
     },
+
+    // Only a type can follow `as`, so an operator after it applies to the result
+    // of the cast: `a as int + 1` is `(a as int) + 1`.
+    _cast_type: ($) =>
+      prec(
+        1,
+        choice(
+          $.identifier,
+          $.attribute,
+          alias($._cast_type_subscript, $.subscript),
+        ),
+      ),
+    _cast_type_subscript: ($) =>
+      prec(
+        PREC.attribute,
+        seq(
+          choice($.identifier, $.attribute),
+          field("arguments", $.subscript_arguments),
+        ),
+      ),
 
     unary_operator: ($) =>
       choice(
